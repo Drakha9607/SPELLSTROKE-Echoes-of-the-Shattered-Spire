@@ -31,6 +31,8 @@ public sealed class BattleResultView : MonoBehaviour
             name.text = fighter.Name;
             health.text = fighter.Health;
             if (card) card.interactable = !fighter.Defeated;
+            art.color = fighter.Tint;
+            art.rectTransform.localScale *= fighter.Scale;
             fighter.Pose.Draw(art, fighter.AnimationAge);
         }
     }

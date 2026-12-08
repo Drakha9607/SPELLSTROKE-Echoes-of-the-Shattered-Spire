@@ -5,9 +5,14 @@ using UnityEngine.UI;
 
 public sealed class BattlePrototype : MonoBehaviour
 {
-    private enum Phase { SelectTarget, ChooseSpell, Invoke, Attack, Defend, Counter, WaveTransition, Finished }
+    private enum Phase { SelectTarget, ChooseSpell, Invoke, Attack, Defend, Counter, WaveCleared, WalkToExit, WaveTransition, BossReveal, Finished }
 
-    private static readonly string[] EnemyNames = { "Quake Brute", "Hex Caster", "Dusk Stalker" };
+    private const int Malakor = 3, Vespera = 4;
+    private static readonly string[] EnemyNames = { "Quake Brute", "Hex Caster", "Dusk Stalker", "Malakor, The Shattered Warden", "Vespera, Weaver of Curses" };
+    private bool BossWave => wave == regularWaves + 1;
+    private bool enraged, crackedArmor, suppressCurse, secondCommand;
+    private int chainDamage;
+    private BossAura curse;
 
     private readonly struct Move
     {
@@ -24,7 +29,9 @@ public sealed class BattlePrototype : MonoBehaviour
     private static readonly Move[][] Moves = {
         new[] { new Move("Seismic Slam", "JUMP"), new Move("Overhead Crush", "CROUCH", true), new Move("Bone Charge", "DODGE") },
         new[] { new Move("Void Bolt", "GUARD", true), new Move("Cursed Barrage", "GUARD"), new Move("Arcane Sweep", "JUMP") },
-        new[] { new Move("Shadow Lunge", "DODGE"), new Move("Crescent Slash", "CROUCH", true), new Move("Dagger Volley", "GUARD") }
+        new[] { new Move("Shadow Lunge", "DODGE"), new Move("Crescent Slash", "CROUCH", true), new Move("Dagger Volley", "GUARD") },
+        new[] { new Move("Tectonic Rupture", "JUMP"), new Move("Aegis Breaker", "CROUCH"), new Move("Shattered Charge", "DODGE"), new Move("Warden's Judgment", "PARRY"), new Move("Cataclysmic Chain", "JUMP") },
+        new[] { new Move("Hex Thread Volley", "GUARD"), new Move("Phantom Scythe", "CROUCH"), new Move("Blinking Dread", "DODGE"), new Move("Soul Mirror", "PARRY"), new Move("Loom of Torment", "GUARD") }
     };
     private sealed class Opponent
     {
@@ -40,6 +47,7 @@ public sealed class BattlePrototype : MonoBehaviour
         public Text HealthLabel;
         public GameObject AreaTarget;
         public FighterArt Art;
+        public RawImage Image;
     }
     private readonly System.Collections.Generic.List<Opponent> opponents = new();
     [System.Serializable]
@@ -55,9 +63,13 @@ public sealed class BattlePrototype : MonoBehaviour
     [SerializeField] private EnemySlot[] enemySlots;
     [Tooltip("Animation sheets in class order: Pyromancer, Ironclad, Zephyr.")]
     [SerializeField] private FighterSheets[] heroes;
-    [Tooltip("Animation sheets in opponent order: Quake Brute, Hex Caster, Dusk Stalker.")]
+    [Tooltip("Animation sheets in opponent order: Quake Brute, Hex Caster, Dusk Stalker, Malakor, Vespera.")]
     [SerializeField] private FighterSheets[] enemies;
     [SerializeField] private RawImage heroImage;
+    [SerializeField] private WaveExit exitDoor;
+    private bool exitKeyHeld;
+    [SerializeField, Range(0f, 1f)] private float combatSfxVolume = .42f;
+    private CombatEffects effects;
     [SerializeField] private Text heroName, difficultyLabel;
     [SerializeField] private Button mainMenu;
     [SerializeField] private Color urgentColor = new Color(1f, .58f, .49f);
@@ -74,14 +86,14 @@ public sealed class BattlePrototype : MonoBehaviour
     private int[] lastPhrase;
     [SerializeField] private Text options;
     private BattleSkill[] spellbook;
-    private Move Incoming => Moves[enemy][selected.LastMove];
+    private Move Incoming => secondCommand ? new Move(Moves[enemy][4].Name, enemy == Malakor ? "GUARD" : "DODGE") : Moves[enemy][selected.LastMove];
     private int Tier => minimumWpm == 20 ? 0 : minimumWpm == 50 ? 2 : 1;
     private static readonly float[] SpellTime = { 1f, .85f, .72f }, TierTime = { 1.25f, 1f, .8f };
     private static readonly float[] DefendTime = { 2.6f, 2.1f, 1.7f }, ParryTime = { 1.8f, 1.4f, 1.1f };
     private static readonly int[] MaxWpm = { 50, 80, 110 }, PerfectWpm = { 45, 60, 90 };
-    private static readonly int[] EnemyHealth = { 130, 100, 115 };
-    private static readonly int[] EnemyAttack = { 24, 22, 26 };
-    private static readonly int[] Armor = { 5, 0, 2 };
+    private static readonly int[] EnemyHealth = { 130, 100, 115, 460, 410 };
+    private static readonly int[] EnemyAttack = { 24, 22, 26, 34, 32 };
+    private static readonly int[] Armor = { 5, 0, 2, 8, 3 };
     private static readonly float[] HpScale = { 1f, 1.25f, 1.50f };
     private static readonly float[] AttackScale = { 1f, 1.20f, 1.45f };
 
@@ -105,6 +117,7 @@ public sealed class BattlePrototype : MonoBehaviour
 
     private void Awake()
     {
+        effects = new CombatEffects(this);
         var run = RunSetup.Current;
         hero = run?.Class ?? PlayerClass.Pyromancer;
         spellbook = BattleSkill.ForClass(hero);
@@ -157,16 +170,24 @@ public sealed class BattlePrototype : MonoBehaviour
     {
         ClearOpponents();
         wave++;
-        waveLabel.text = $"Wave {wave} / {regularWaves}";
+        GameMusic.BeginWave(BossWave);
+        waveLabel.text = $"Wave {wave} / {regularWaves + 1}";
         foreach (var slotView in enemySlots) slotView.card.gameObject.SetActive(false);
-        int enemyCount = Random.Range(1, enemySlots.Length + 1);
+        int enemyCount = BossWave ? 1 : Random.Range(1, enemySlots.Length + 1);
         for (int slot = 0; slot < enemyCount; slot++)
         {
-            var opponent = new Opponent { Kind = Random.Range(0, EnemyNames.Length) };
+            var opponent = new Opponent { Kind = BossWave ? Random.Range(Malakor, Vespera + 1) : Random.Range(0, Malakor) };
             opponent.MaxHealth = Mathf.RoundToInt(EnemyHealth[opponent.Kind] * HpScale[difficulty]);
             opponent.Health = opponent.MaxHealth;
             var view = enemySlots[slot];
             opponent.Card = view.card;
+            opponent.Image = view.art;
+            if (BossWave)
+            {
+                bool stone = opponent.Kind == Malakor;
+                view.art.rectTransform.localScale *= stone ? 1.45f : 1.4f;
+                view.art.color = stone ? new Color(.68f, .65f, .68f) : new Color(.78f, .50f, .94f);
+            }
             opponent.Select = () => SelectOpponent(opponent);
             view.card.onClick.AddListener(opponent.Select);
             view.card.interactable = true;
@@ -199,8 +220,9 @@ public sealed class BattlePrototype : MonoBehaviour
         float elapsed = Elapsed;
         if (wave < incomingWave && elapsed >= 1.05f)
         {
+            exitDoor.LockDoor();
             SpawnWave();
-            transitionTitle.text = $"Wave {wave} / {regularWaves}";
+            transitionTitle.text = BossWave ? EnemyNames[opponents[0].Kind] : waveLabel.text;
         }
         float fadeIn = Mathf.Clamp01(elapsed / .3f);
         float fadeOut = Mathf.Clamp01((WaveTransitionSeconds - elapsed) / .4f);
@@ -236,6 +258,7 @@ public sealed class BattlePrototype : MonoBehaviour
             {
                 opponent.Health = Mathf.Max(0, opponent.Health - opponent.BurnDamage);
                 opponent.BurnTurns--;
+                effects.Show(opponent.Image, "fireball-impact", .55f);
             }
             if (opponent.Health == 0 && opponent.Card.interactable)
             {
@@ -247,9 +270,13 @@ public sealed class BattlePrototype : MonoBehaviour
         slow = 0;
         RefreshHealth();
         if (playerHealth == 0) Finish(false);
-        else if (opponents.Exists(opponent => opponent.Health > 0)) AwaitTarget();
-        else if (wave < regularWaves) StartWaveTransition();
-        else Finish(true);
+        else if (opponents.Exists(opponent => opponent.Health > 0)) AfterThreshold(AwaitTarget);
+        else
+        {
+            playerArt.Play("Idle");
+            BeginPhase(Phase.WaveCleared, BossWave ? "Boss defeated" : $"Wave {wave} cleared", "", 0);
+            SetLine(feedback, "");
+        }
     }
 
     private void ChooseSpell()
@@ -279,6 +306,8 @@ public sealed class BattlePrototype : MonoBehaviour
             castTargets.Clear();
         }
         phase = next;
+        if (curse) curse.gameObject.SetActive(next == Phase.Invoke && !suppressCurse);
+        GameMusic.SetCasting(next == Phase.ChooseSpell || next == Phase.Invoke);
         title.text = heading;
         target = phrase;
         typed = "";
@@ -315,6 +344,28 @@ public sealed class BattlePrototype : MonoBehaviour
 
         playerArt.Draw();
         foreach (var opponent in opponents) opponent.Art.Draw();
+        if (phase == Phase.WaveCleared && opponents.TrueForAll(o => o.Art.DeathComplete))
+        {
+            BeginPhase(Phase.WalkToExit, "Walk to the door · WASD", "", 0);
+            exitDoor.Unlock(heroImage, heroes[(int)hero]);
+            exitKeyHeld = keyboard != null && keyboard.fKey.isPressed;
+            return;
+        }
+        if (phase == Phase.WalkToExit)
+        {
+            bool near = exitDoor.InReach;
+            SetLine(options, near ? "Press F to enter" : "");
+            bool pressed = keyboard != null && keyboard.fKey.isPressed;
+            bool enter = pressed && !exitKeyHeld;
+            exitKeyHeld = pressed;
+            if (near && enter)
+            {
+                exitDoor.Enter();
+                if (BossWave) Finish(true);
+                else StartWaveTransition();
+            }
+            return;
+        }
         if (phase == Phase.WaveTransition)
         {
             UpdateWaveTransition();
@@ -332,7 +383,7 @@ public sealed class BattlePrototype : MonoBehaviour
                 int totalDamage = 0;
                 foreach (var opponent in castTargets)
                 {
-                    int armor = piercesArmor ? 0 : Armor[opponent.Kind];
+                    int armor = piercesArmor || crackedArmor ? 0 : Armor[opponent.Kind];
                     int dealt = Mathf.Min(opponent.Health, Mathf.Max(1, pendingDamage - armor));
                     opponent.Health -= dealt;
                     totalDamage += dealt;
@@ -345,7 +396,7 @@ public sealed class BattlePrototype : MonoBehaviour
                 }
                 RefreshHealth();
                 if (selected.Health == 0) EndTurn();
-                else StartDefense($"Hit for {totalDamage} damage.");
+                else AfterThreshold(() => StartDefense($"Hit for {totalDamage} damage."));
                 break;
             case Phase.Defend:
                 StartCounter("");
@@ -397,6 +448,8 @@ public sealed class BattlePrototype : MonoBehaviour
 
     private void StartInvocation(BattleSkill spell)
     {
+        effects.Show(heroImage, "arcane-cast", .55f);
+        effects.Sound("cast", combatSfxVolume * .3f);
         foreach (var opponent in opponents)
         {
             if (opponent.Health <= 0 || (!spell.IsArea && opponent != selected)) continue;
@@ -419,7 +472,7 @@ public sealed class BattlePrototype : MonoBehaviour
     {
         if (typed.Length >= 8) return;
         AppendTypedCharacter(input);
-        if (Matches(typed, Incoming.Defense)) StartCounter(Incoming.Defense);
+        if (Matches(typed, Incoming.Defense)) StartCounter(Incoming.Defense == "PARRY" && Elapsed > ParryTime[difficulty] + slow ? "" : Incoming.Defense);
         else if (Incoming.CanParry && Matches(typed, "PARRY"))
             StartCounter(Elapsed <= ParryTime[difficulty] + slow ? "PARRY" : "");
     }
@@ -463,8 +516,29 @@ public sealed class BattlePrototype : MonoBehaviour
         pendingDamage = Mathf.RoundToInt(ApplySpellEffect(spell.Effect, accuracy, wpm, damage));
         SetLine(feedback, $"{wpm:0} WPM  ·  {accuracy:P0} accuracy");
         playerArt.Play("Attack");
-        foreach (var opponent in castTargets) opponent.Art.Play("TakeHit");
+        string visual = hero switch {
+            PlayerClass.Pyromancer => "fireball-impact", PlayerClass.Ironclad => "shield-bash", _ => "wind-slash-wave"
+        };
+        bool fireBolt = hero == PlayerClass.Pyromancer && skill == 0;
+        if (!fireBolt) effects.Sound(hero switch {
+            PlayerClass.Pyromancer => "fire_impact", PlayerClass.Ironclad => "metal", _ => "wind"
+        }, combatSfxVolume);
+        foreach (var opponent in castTargets)
+        {
+            opponent.Art.Play("TakeHit");
+            if (fireBolt) StartCoroutine(effects.FireBolt(heroImage, opponent.Image, combatSfxVolume));
+            else effects.Show(opponent.Image, visual);
+        }
+        if (spell.Effect == SpellEffect.PhantomDamage && accuracy >= .9f)
+            StartCoroutine(PhantomFollowup());
         BeginPhase(Phase.Attack, spell.Name, "", .8f);
+    }
+
+    private System.Collections.IEnumerator PhantomFollowup()
+    {
+        yield return new WaitForSecondsRealtime(.18f);
+        effects.Sound("wind", combatSfxVolume * .7f);
+        foreach (var opponent in castTargets) effects.Show(opponent.Image, "wind-slash-wave", .75f);
     }
 
     private float ApplySpellEffect(SpellEffect effect, float accuracy, float wpm, float damage)
@@ -524,25 +598,85 @@ public sealed class BattlePrototype : MonoBehaviour
             cooldown[i] = i == skill ? spellbook[skill].CooldownTurns : Mathf.Max(0, cooldown[i] - 1);
     }
 
+    private void AfterThreshold(System.Action resume)
+    {
+        if (BossWave && !enraged && opponents[0].Health * 2 < opponents[0].MaxHealth)
+            StartCoroutine(RevealPhase(resume));
+        else resume();
+    }
+
+    private System.Collections.IEnumerator RevealPhase(System.Action resume)
+    {
+        enraged = true;
+        BeginPhase(Phase.BossReveal, "", "", 0);
+        var boss = opponents[0];
+        bool stone = boss.Kind == Malakor;
+        BossAura.Attach(boss.Image.rectTransform, stone, false);
+        if (!stone)
+        {
+            curse = BossAura.Attach(prompt.rectTransform, false, true);
+            curse.gameObject.SetActive(false);
+        }
+        transitionTitle.text = EnemyNames[boss.Kind] + "\n" + (stone ? "Shattered Core" : "Loom of Torment");
+        waveCurtain.gameObject.SetActive(true);
+        float start = Time.unscaledTime;
+        while (Time.unscaledTime - start < 1.5f)
+        {
+            float age = Time.unscaledTime - start;
+            waveCurtain.alpha = Mathf.Clamp01(Mathf.Min(age, 1.5f - age) / .25f);
+            yield return null;
+        }
+        waveCurtain.gameObject.SetActive(false);
+        resume();
+    }
+
     private void StartDefense(string message)
     {
-        selected.LastMove = DifferentIndex(Moves[enemy].Length, selected.LastMove);
+        if (phase == Phase.Invoke)
+        {
+            effects.Show(heroImage, "dust-puff", .55f);
+            effects.Sound("fizzle", combatSfxVolume * .65f);
+        }
+        int count = BossWave ? 4 : Moves[enemy].Length;
+        bool chain = BossWave && enraged && difficulty > 0 && selected.LastMove != 4
+            && Random.value < (difficulty == 1 ? .25f : .65f);
+        selected.LastMove = chain ? 4 : DifferentIndex(count, selected.LastMove >= count ? -1 : selected.LastMove);
+        secondCommand = false;
+        chainDamage = 0;
         playerArt.Play("Idle");
-        enemyArt.Play("Attack", true);
+        enemyArt.Play("Attack", true, selected.LastMove);
         SetLine(feedback, message);
-        BeginPhase(Phase.Defend, Incoming.Name, "", DefendTime[difficulty] + slow);
+        float window = Incoming.Defense == "PARRY" ? ParryTime[difficulty] : DefendTime[difficulty];
+        BeginPhase(Phase.Defend, Incoming.Name, "", window + slow);
         SetLine(options, Incoming.CanParry ? $"Type {Incoming.Defense} or PARRY" : $"Type {Incoming.Defense}");
     }
 
     private void StartCounter(string defense)
     {
-        int attack = Mathf.RoundToInt(EnemyAttack[enemy] * AttackScale[difficulty]);
+        float power = enemy == Malakor && enraged ? 1.15f : 1f;
+        int attack = Mathf.RoundToInt(EnemyAttack[enemy] * AttackScale[difficulty] * power);
         pendingDamage = defense == "" ? Mathf.Max(0, attack - shield) : 0;
         if (defense == "GUARD" && shield == 0) pendingDamage = Mathf.RoundToInt(.2f * attack);
-        if (defense == "PARRY") selected.Health = Mathf.Max(0, selected.Health - Mathf.RoundToInt(.45f * attack));
+        crackedArmor = defense == "PARRY" && enemy == Malakor;
+        suppressCurse = defense == "PARRY" && enemy == Vespera;
+        if (defense == "PARRY") selected.Health = Mathf.Max(0, selected.Health - Mathf.RoundToInt((enemy == Vespera ? .5f : .45f) * attack));
+        bool blocked = defense == "GUARD" || defense == "PARRY" || (defense == "" && shield > 0);
+        bool evaded = defense != "" && !blocked;
+        effects.Show(heroImage, blocked ? "barrier-block" : evaded ? "air-burst" : "hit-spark");
+        effects.Sound(blocked ? "shield_up" : evaded ? "wind" : "impact", combatSfxVolume);
+        if (defense == "PARRY") effects.Show(selected.Image, "hit-spark");
         shield = 0;
+        if (BossWave && selected.LastMove == 4 && !secondCommand)
+        {
+            chainDamage = pendingDamage;
+            secondCommand = true;
+            BeginPhase(Phase.Defend, Incoming.Name + " · 2/2", "", DefendTime[difficulty] + slow);
+            SetLine(options, "Type " + Incoming.Defense);
+            return;
+        }
+        pendingDamage += chainDamage;
         slow = 0;
-        enemyArt.Play("Attack");
+        enemyArt.Play("Attack", false, selected.LastMove);
         if (pendingDamage > 0) playerArt.Play("TakeHit");
         SetLine(feedback, defense == "PARRY" ? "Parried! Damage reflected." : $"Damage taken: {pendingDamage}");
         BeginPhase(Phase.Counter, Incoming.Name, "", .8f);
@@ -562,7 +696,8 @@ public sealed class BattlePrototype : MonoBehaviour
         BeginPhase(Phase.Finished, "", "", 0);
         var player = new BattleOutcome.Fighter(heroName.text, playerHp.text, !won, playerArt);
         var enemies = opponents.ConvertAll(o => new BattleOutcome.Fighter(
-            EnemyNames[o.Kind], o.HealthLabel.text, o.Health == 0, o.Art));
+            EnemyNames[o.Kind], o.HealthLabel.text, o.Health == 0, o.Art, o.Image.color,
+            o.Kind == Malakor ? 1.45f : o.Kind == Vespera ? 1.4f : 1f));
         BattleOutcome.Set(new BattleOutcome(won, difficultyLabel.text, waveLabel.text, player, enemies.ToArray()));
         SceneManager.LoadScene(GameScenes.EndPreview);
     }

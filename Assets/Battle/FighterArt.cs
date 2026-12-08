@@ -5,7 +5,8 @@ using UnityEngine.UI;
 [Serializable]
 internal sealed class FighterSheets
 {
-    public Texture2D idle, attack, takeHit, death;
+    public Texture2D idle, attack, takeHit, death, walk;
+    public Texture2D[] alternateAttacks;
 }
 
 internal sealed class FighterArt
@@ -14,13 +15,18 @@ internal sealed class FighterArt
     private readonly FighterSheets sheets;
     private readonly bool faceLeft;
     private float started;
+    private float deathAge;
+    private int deathFrame;
+    private bool dying;
     public Pose CurrentPose { get; private set; }
-    public float AnimationAge => Time.unscaledTime - started;
+    public float AnimationAge => dying ? deathAge : Time.unscaledTime - started;
+    public bool DeathComplete => dying && deathAge >= CurrentPose.Duration;
 
     public readonly struct Pose
     {
         private readonly Texture2D sheet;
         private readonly bool faceLeft, loop;
+        public float Duration => sheet ? Mathf.Max(1, sheet.width / sheet.height) / 10f : 0f;
 
         public Pose(Texture2D sheet, bool faceLeft, bool loop)
         {
@@ -48,10 +54,12 @@ internal sealed class FighterArt
         this.faceLeft = faceLeft;
     }
 
-    public void Play(string action, bool repeat = false)
+    public void Play(string action, bool repeat = false, int variant = 0)
     {
         var sheet = action switch
         {
+            "Attack" when variant > 0 && sheets.alternateAttacks != null && sheets.alternateAttacks.Length > 0 =>
+                sheets.alternateAttacks[(variant - 1) % sheets.alternateAttacks.Length],
             "Attack" => sheets.attack,
             "TakeHit" => sheets.takeHit,
             "Death" => sheets.death,
@@ -59,11 +67,22 @@ internal sealed class FighterArt
         };
         if (!sheet) return;
         started = Time.unscaledTime;
+        dying = action == "Death";
+        deathAge = 0f;
+        deathFrame = Time.frameCount;
         CurrentPose = new Pose(sheet, faceLeft, repeat || action == "Idle");
         Draw();
     }
 
-    public void Draw() => CurrentPose.Draw(image, AnimationAge);
+    public void Draw()
+    {
+        if (dying && Time.frameCount != deathFrame)
+        {
+            deathAge += Mathf.Min(.1f, Time.unscaledDeltaTime);
+            deathFrame = Time.frameCount;
+        }
+        CurrentPose.Draw(image, AnimationAge);
+    }
 }
 
 

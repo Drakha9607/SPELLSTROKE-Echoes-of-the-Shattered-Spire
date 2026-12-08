@@ -9,14 +9,18 @@ internal sealed class BattleOutcome
         public readonly bool Defeated;
         public readonly FighterArt.Pose Pose;
         public readonly float AnimationAge;
+        public readonly Color Tint;
+        public readonly float Scale;
 
-        public Fighter(string name, string health, bool defeated, FighterArt art)
+        public Fighter(string name, string health, bool defeated, FighterArt art, Color? tint = null, float scale = 1f)
         {
             Name = name;
             Health = health;
             Defeated = defeated;
             Pose = art.CurrentPose;
             AnimationAge = art.AnimationAge;
+            Tint = tint ?? Color.white;
+            Scale = scale;
         }
 
     }

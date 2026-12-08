@@ -497,14 +497,17 @@ MonoBehaviour:
     highlight: {fileID: 800000102}
   heroes:
   - idle: {fileID: 2800000, guid: 45de977452c773841a461df4a9cf6518, type: 3}
+    walk: {fileID: 2800000, guid: 57a9a762fdba4b34bafb563e092b08a1, type: 3}
     attack: {fileID: 2800000, guid: 67aeeda55c20744418fba4699af82cac, type: 3}
     takeHit: {fileID: 2800000, guid: 54e9467b51fd39245814f40e85dc86b4, type: 3}
     death: {fileID: 2800000, guid: 6547801bb8cc8f24b8c14278f261edbd, type: 3}
   - idle: {fileID: 2800000, guid: 406e671f2c6e81c43b18c6434ac095eb, type: 3}
+    walk: {fileID: 2800000, guid: 2ffea0f54a1a436997cb24ac30882376, type: 3}
     attack: {fileID: 2800000, guid: 88972a793bb3f5443b375429b417ec5a, type: 3}
     takeHit: {fileID: 2800000, guid: ce6d64bbe713c094ca24f524082dcbcb, type: 3}
     death: {fileID: 2800000, guid: 061624c61c0c0f441942a20bc5b2dbde, type: 3}
   - idle: {fileID: 2800000, guid: 89392c0e69d30c24c8b59713bf086ea8, type: 3}
+    walk: {fileID: 2800000, guid: 241ae49be25d4590a55b46fab8ec5cb8, type: 3}
     attack: {fileID: 2800000, guid: f04eedad04f039a4b812da2669cc0765, type: 3}
     takeHit: {fileID: 2800000, guid: 8e00609cb50f4a8418f0662ea1699b7d, type: 3}
     death: {fileID: 2800000, guid: c3149fc6b78d5714cb4408ef90e6b905, type: 3}
@@ -521,7 +524,22 @@ MonoBehaviour:
     attack: {fileID: 2800000, guid: 593185b6d85fb594299f2f37179bfbd6, type: 3}
     takeHit: {fileID: 2800000, guid: 642a1379270087142866adf31c035d02, type: 3}
     death: {fileID: 2800000, guid: db43eaeb4b024e24bbf0579dc230ed11, type: 3}
+  - idle: {fileID: 2800000, guid: 55dafa03ed804eca9e23cccc2114e00c, type: 3}
+    attack: {fileID: 2800000, guid: e19be932632440f7bbd8be02a209bdab, type: 3}
+    takeHit: {fileID: 2800000, guid: c72a36b35ca349cc9801d37a55d1d432, type: 3}
+    death: {fileID: 2800000, guid: d389c3d9671249a4994822bf031fc2dd, type: 3}
+    alternateAttacks:
+    - {fileID: 2800000, guid: ee48e12ff53d4cc18c31f1cb531c6b39, type: 3}
+    - {fileID: 2800000, guid: 71a29410933a435e8053ecec287cd661, type: 3}
+    - {fileID: 2800000, guid: 01febaa1432147bca4d15813f3b4dae3, type: 3}
+  - idle: {fileID: 2800000, guid: 763b37e3dcc84c0b9cb4556ca8481385, type: 3}
+    attack: {fileID: 2800000, guid: 190b5d0083324c05a7dc7032066c806c, type: 3}
+    takeHit: {fileID: 2800000, guid: 8ccb6333d52c41eab4c97337aa65e182, type: 3}
+    death: {fileID: 2800000, guid: bc55f744579c45d7bf74b8f94af91088, type: 3}
+    alternateAttacks:
+    - {fileID: 2800000, guid: b6943ef04b974ccca06301384d6960b1, type: 3}
   heroImage: {fileID: 800000046}
+  exitDoor: {fileID: 910000048}
   heroName: {fileID: 800000038}
   difficultyLabel: {fileID: 800000019}
   mainMenu: {fileID: 800000158}
@@ -1142,6 +1160,7 @@ RectTransform:
   - {fileID: 800000048}
   - {fileID: 800000073}
   - {fileID: 800000098}
+  - {fileID: 910000044}
   m_Father: {fileID: 1363499417}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -1559,6 +1578,112 @@ MonoBehaviour:
     y: 0
     width: 0.125
     height: 1
+--- !u!1 &910000043
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 910000044}
+  - component: {fileID: 910000045}
+  - component: {fileID: 910000046}
+  - component: {fileID: 910000047}
+  - component: {fileID: 910000048}
+  m_Layer: 5
+  m_Name: Wave Exit Door
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &910000044
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910000043}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 800000025}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 1, y: 0.4}
+  m_AnchorMax: {x: 1, y: 0.4}
+  m_AnchoredPosition: {x: -60, y: 0}
+  m_SizeDelta: {x: 90, y: 132}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &910000045
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910000043}
+  m_CullTransparentMesh: 1
+--- !u!114 &910000046
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910000043}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Texture: {fileID: 2800000, guid: c969f645f9df4785b121a122f47e90c0, type: 3}
+  m_UVRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+--- !u!114 &910000047
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910000043}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306cc8c2b49d7114eaa3623786fc2126, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
+  m_IgnoreLayout: 1
+  m_MinWidth: -1
+  m_MinHeight: -1
+  m_PreferredWidth: -1
+  m_PreferredHeight: 0
+  m_FlexibleWidth: -1
+  m_FlexibleHeight: 1
+  m_LayoutPriority: 1
+--- !u!114 &910000048
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910000043}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51759c1503ca49dbb30f4c6a219c0f29, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &800000047
 GameObject:
   m_ObjectHideFlags: 0

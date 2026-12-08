@@ -1,0 +1,16 @@
+SPELLSTROKE music credits
+
+Music by Kevin MacLeod (https://incompetech.com)
+Licensed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Impact Lento
+https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100619
+
+Darkness is Coming
+https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100584
+
+Final Battle of the Dark Wizards
+https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500085
+
+Tracks loop and fade during gameplay.
