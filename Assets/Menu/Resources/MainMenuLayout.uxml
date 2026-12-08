@@ -1,0 +1,40 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="KeycapMenu.uss" />
+    <ui:VisualElement name="screen" class="screen">
+        <ui:VisualElement name="content">
+            <ui:VisualElement name="Title" class="art title" picking-mode="Ignore" style="background-image: url('../Art/Title.png');" />
+            <ui:VisualElement name="keys">
+                <ui:Button name="Play" class="key" text="Play">
+                    <ui:VisualElement class="art face resting" picking-mode="Ignore" style="background-image: url('../Art/Play.png');" />
+                    <ui:VisualElement class="art face pressed" picking-mode="Ignore" style="background-image: url('../Art/PlayPressed.png');" />
+                </ui:Button>
+                <ui:Button name="Settings" class="key" text="Settings">
+                    <ui:VisualElement class="art face resting" picking-mode="Ignore" style="background-image: url('../Art/Settings.png');" />
+                    <ui:VisualElement class="art face pressed" picking-mode="Ignore" style="background-image: url('../Art/SettingsPressed.png');" />
+                </ui:Button>
+                <ui:Button name="Exit" class="key" text="Exit">
+                    <ui:VisualElement class="art face resting" picking-mode="Ignore" style="background-image: url('../Art/Exit.png');" />
+                    <ui:VisualElement class="art face pressed" picking-mode="Ignore" style="background-image: url('../Art/ExitPressed.png');" />
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:VisualElement name="options" style="display: none;">
+                <ui:VisualElement class="art volume-title" picking-mode="Ignore" style="background-image: url('../Art/Volume.png');" />
+                <ui:Label name="percentage" text="100%" />
+                <ui:VisualElement name="volume-controls">
+                    <ui:Button name="Decrease" class="key" text="Decrease volume">
+                        <ui:VisualElement class="art face resting" picking-mode="Ignore" style="background-image: url('../Art/Minus.png');" />
+                        <ui:VisualElement class="art face pressed" picking-mode="Ignore" style="background-image: url('../Art/MinusPressed.png');" />
+                    </ui:Button>
+                    <ui:Button name="Increase" class="key" text="Increase volume">
+                        <ui:VisualElement class="art face resting" picking-mode="Ignore" style="background-image: url('../Art/Plus.png');" />
+                        <ui:VisualElement class="art face pressed" picking-mode="Ignore" style="background-image: url('../Art/PlusPressed.png');" />
+                    </ui:Button>
+                </ui:VisualElement>
+                <ui:Button name="Back" class="key" text="Back">
+                    <ui:VisualElement class="art face resting" picking-mode="Ignore" style="background-image: url('../Art/Back.png');" />
+                    <ui:VisualElement class="art face pressed" picking-mode="Ignore" style="background-image: url('../Art/BackPressed.png');" />
+                </ui:Button>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

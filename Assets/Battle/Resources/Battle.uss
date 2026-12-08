@@ -1,0 +1,24 @@
+.battle { flex-grow: 1; background-color: #15151a; color: #f3eae0; padding: 18px 5%; justify-content: space-between; }
+.battle-row { flex-direction: row; justify-content: space-between; align-items: center; }
+.battle-heading { font-size: 26px; -unity-font-style: bold; }
+.battle-muted { font-size: 16px; color: #c4b8aa; }
+.arena { flex-grow: 1; min-height: 0; background-color: #211f27; border-radius: 8px; margin: 10px 0; }
+.fighter { flex-grow: 1; flex-basis: 0; height: 100%; padding-top: 12px; align-items: center; }
+.fighter-name { font-size: 23px; -unity-font-style: bold; }
+.sprite { width: 100%; flex-grow: 1; min-height: 0; background-size: contain; background-position: center; background-repeat: no-repeat; }
+.battle-console { background-color: #2a2730; padding: 12px 18px; border-radius: 8px; margin-bottom: 8px; }
+.battle-prompt { font-size: 32px; white-space: normal; }
+.battle-feedback { font-size: 16px; color: #e2bc94; }
+.battle .unity-button { background-color: #35323b; color: #f3eae0; font-size: 17px; padding: 6px 14px; }
+
+.countdown { margin-top: 6px; font-size: 18px; -unity-font-style: bold; color: #f2e5cb; }
+.countdown.urgent { color: #ffab98; }
+.battle-timer .unity-progress-bar__progress { background-color: #c6ac83; }
+.battle-timer.urgent .unity-progress-bar__progress { background-color: #e07a65; }
+.arena .enemy-card { align-items: center; justify-content: flex-start; background-color: #292631; padding: 12px 2px 0 2px; border-width: 2px; border-color: #403a47; }
+.arena .enemy-card.targeted { border-color: #bca580; }
+.arena .enemy-card:disabled { opacity: .4; }
+.wave-curtain { background-color: #17151b; justify-content: center; align-items: center; }
+.wave-announcement { color: #efdfc5; -unity-font-style: bold; font-size: 44px; letter-spacing: 2px; -unity-text-align: middle-center; }
+.arena .enemy-card.area-target { border-color: #ee9877; background-color: #433037; }
+.area-marker { color: #ffc3a4; -unity-font-style: bold; font-size: 14px; letter-spacing: 2px; position: absolute; bottom: 8px; }

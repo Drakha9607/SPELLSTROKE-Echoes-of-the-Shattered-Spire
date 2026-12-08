@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <Style src="GameSetup.uss" />
+  <ui:VisualElement name="setup">
+    <ui:VisualElement class="bar"><ui:Label class="heading" text="Game Setup" /></ui:VisualElement>
+    <ui:ScrollView name="setup-scroll" mode="Vertical">
+      <ui:Label class="caption" text="SELECT CLASS" />
+      <ui:VisualElement class="choices"><ui:Button name="Pyromancer" class="card cap"><ui:VisualElement picking-mode="Ignore" class="portrait" style="background-image: url('../Art/Pyromancer.png');" /><ui:Label picking-mode="Ignore" class="class-name" text="Pyromancer" /><ui:Label picking-mode="Ignore" class="stat" text="180 HP   ·   Burst / Burn" /></ui:Button>
+<ui:Button name="Ironclad" class="card cap"><ui:VisualElement picking-mode="Ignore" class="portrait" style="background-image: url('../Art/Ironclad.png');" /><ui:Label picking-mode="Ignore" class="class-name" text="Ironclad" /><ui:Label picking-mode="Ignore" class="stat" text="250 HP   ·   Tank / Block" /></ui:Button>
+<ui:Button name="Zephyr" class="card cap"><ui:VisualElement picking-mode="Ignore" class="portrait" style="background-image: url('../Art/Zephyr.png');" /><ui:Label picking-mode="Ignore" class="class-name" text="Zephyr" /><ui:Label picking-mode="Ignore" class="stat" text="200 HP   ·   Speed / Crit" /></ui:Button></ui:VisualElement>
+      <ui:VisualElement class="skills"><ui:Label class="caption" text="SELECTED SKILLS" /><ui:Label name="skill-list" /></ui:VisualElement>
+      <ui:VisualElement class="groups"><ui:VisualElement class="group"><ui:Label class="caption" text="WPM CATEGORY" /><ui:VisualElement class="choices"><ui:Button class="cap option" name="Rookie"><ui:Label picking-mode="Ignore" text="Rookie" /><ui:Label picking-mode="Ignore" class="stat" text="20+ WPM" /></ui:Button><ui:Button class="cap option" name="Intermediate"><ui:Label picking-mode="Ignore" text="Intermediate" /><ui:Label picking-mode="Ignore" class="stat" text="30+ WPM" /></ui:Button><ui:Button class="cap option" name="Pro"><ui:Label picking-mode="Ignore" text="Pro" /><ui:Label picking-mode="Ignore" class="stat" text="50+ WPM" /></ui:Button></ui:VisualElement></ui:VisualElement><ui:VisualElement class="group"><ui:Label class="caption" text="DIFFICULTY" /><ui:VisualElement class="choices"><ui:Button class="cap option" name="Normal"><ui:Label picking-mode="Ignore" text="Normal" /><ui:Label picking-mode="Ignore" class="stat" text="5 waves" /></ui:Button><ui:Button class="cap option" name="Hard"><ui:Label picking-mode="Ignore" text="Hard" /><ui:Label picking-mode="Ignore" class="stat" text="6 waves" /></ui:Button><ui:Button class="cap option" name="Nightmare"><ui:Label picking-mode="Ignore" text="Nightmare" /><ui:Label picking-mode="Ignore" class="stat" text="7 waves" /></ui:Button></ui:VisualElement></ui:VisualElement></ui:VisualElement>
+    </ui:ScrollView>
+    <ui:VisualElement class="bar footer"><ui:Button name="Return" class="cap" text="Back" /><ui:Button name="Start" class="cap start" text="Start" /></ui:VisualElement>
+  </ui:VisualElement>
+</ui:UXML>

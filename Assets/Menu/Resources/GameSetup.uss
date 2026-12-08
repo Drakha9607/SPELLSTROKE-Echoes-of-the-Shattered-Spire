@@ -1,0 +1,27 @@
+#setup { width: 960px; max-width: 100%; max-height: 690px; padding: 20px 24px; background-color: #1c1c20; border-width: 1px; border-color: #444149; border-radius: 8px; color: #efe9df; }
+.bar, .choices, .groups { flex-direction: row; }
+.bar { justify-content: space-between; align-items: center; }
+.heading { font-size: 32px; -unity-font-style: bold; }
+.caption { font-size: 13px; letter-spacing: 2px; color: #c8bbaa; margin: 10px 3px 6px; }
+#setup .cap { background-image: none; background-color: #303035; border-width: 1px; border-bottom-width: 5px; border-color: #504e55; border-bottom-color: #101013; border-radius: 5px; color: #eeeae2; padding: 6px 12px; margin: 3px; justify-content: center; align-items: center; }
+#setup .cap:active, #setup .chosen { background-color: #25252b; border-color: #a39d93; border-bottom-width: 2px; }
+#setup .cap:focus { border-top-color: #ded8ce; }
+.card, .option { flex-grow: 1; flex-basis: 0; min-width: 0; }
+.card { height: 178px; }
+.portrait { width: 95%; height: 104px; background-size: contain; background-position: center; background-repeat: no-repeat; }
+.class-name { font-size: 21px; -unity-font-style: bold; }
+.stat { font-size: 13px; color: #c4c0bd; }
+.skills { background-color: #242428; margin: 8px 3px; padding: 0 9px 8px; border-radius: 4px; }
+#skill-list { white-space: normal; font-size: 16px; }
+.group { flex-grow: 1; flex-basis: 0; }
+.option { height: 54px; }
+.footer { margin-top: 10px; border-top-width: 1px; border-top-color: #403f44; padding-top: 8px; }
+.footer .cap { width: 108px; height: 42px; font-size: 18px; }
+#setup .start { background-color: #494449; -unity-font-style: bold; }
+.compact .groups { flex-direction: column; }
+.compact .card { height: 142px; }
+.compact .portrait { height: 75px; }
+.compact .class-name { font-size: 16px; }
+.compact .stat { white-space: normal; -unity-text-align: middle-center; }
+#setup.compact { padding: 10px; }
+#setup.compact .card { padding: 3px; }
