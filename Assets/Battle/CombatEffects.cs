@@ -27,7 +27,7 @@ internal sealed class CombatEffects
             clips.Add(clip.name, clip);
             sheets.Add(clip.name, Resources.Load<Texture2D>(Folder + clip.name));
         }
-        foreach (string name in new[] { "metal", "cast", "fire_impact", "impact", "wind", "shield_up", "fizzle" })
+        foreach (string name in new[] { "heal", "metal", "cast", "fire_impact", "impact", "wind", "shield_up", "fizzle" })
             sounds.Add(name, Resources.Load<AudioClip>(Folder + name));
     }
 

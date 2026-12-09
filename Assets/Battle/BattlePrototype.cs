@@ -5,7 +5,20 @@ using UnityEngine.UI;
 
 public sealed class BattlePrototype : MonoBehaviour
 {
-    private enum Phase { SelectTarget, ChooseSpell, Invoke, Attack, Defend, Counter, WaveCleared, WalkToExit, WaveTransition, BossReveal, Finished }
+    private enum Phase { SelectTarget, ChooseSpell, Invoke, Attack, Defend, Counter, WaveCleared, WalkToExit, Recovery, RecoveryResult, WaveTransition, BossReveal, Finished }
+    [SerializeField] private GameObject recoveryPanel;
+    [SerializeField] private GameObject trainingGuide;
+    [SerializeField] private Text trainingStep, trainingHint;
+    private bool training;
+    [SerializeField] private Text recoveryText;
+    [SerializeField] private Image recoveryTimer;
+    private static readonly string[] RecoveryPhrases = {
+        "we rise as one to win the day", "let the light of dawn mend my wounds", "take a breath and let the ashes fall"
+    };
+    private static readonly int[] RecoveryBase = {22, 35, 55}, RecoveryPerfect = {40, 60, 85}, RecoveryBonus = {0, 7, 15};
+    private static readonly float[] RecoveryAccuracy = {.70f, .75f, .82f};
+    private int castAttempts, castMistakes, castLetters, perfectCasts, totalDamageDealt;
+    private float castSeconds, runStart;
 
     private const int Malakor = 3, Vespera = 4;
     private static readonly string[] EnemyNames = { "Quake Brute", "Hex Caster", "Dusk Stalker", "Malakor, The Shattered Warden", "Vespera, Weaver of Curses" };
@@ -118,7 +131,9 @@ public sealed class BattlePrototype : MonoBehaviour
     private void Awake()
     {
         effects = new CombatEffects(this);
-        var run = RunSetup.Current;
+        var run = RunSetup.TakeForBattle();
+        training = run?.IsTutorial == true;
+        trainingGuide.SetActive(training);
         hero = run?.Class ?? PlayerClass.Pyromancer;
         spellbook = BattleSkill.ForClass(hero);
         cooldown = new int[spellbook.Length];
@@ -143,6 +158,8 @@ public sealed class BattlePrototype : MonoBehaviour
         System.Array.Clear(cooldown, 0, cooldown.Length);
         System.Array.Fill(lastPhrase, -1);
         wave = 0;
+        runStart = Time.unscaledTime;
+        recoveryPanel.SetActive(false);
         shield = 0;
         slow = 0;
         playerHealth = playerMaxHp;
@@ -171,12 +188,12 @@ public sealed class BattlePrototype : MonoBehaviour
         ClearOpponents();
         wave++;
         GameMusic.BeginWave(BossWave);
-        waveLabel.text = $"Wave {wave} / {regularWaves + 1}";
+        waveLabel.text = training ? "Training battle" : $"Wave {wave} / {regularWaves + 1}";
         foreach (var slotView in enemySlots) slotView.card.gameObject.SetActive(false);
-        int enemyCount = BossWave ? 1 : Random.Range(1, enemySlots.Length + 1);
+        int enemyCount = BossWave || training ? 1 : Random.Range(1, enemySlots.Length + 1);
         for (int slot = 0; slot < enemyCount; slot++)
         {
-            var opponent = new Opponent { Kind = BossWave ? Random.Range(Malakor, Vespera + 1) : Random.Range(0, Malakor) };
+            var opponent = new Opponent { Kind = training ? 0 : BossWave ? Random.Range(Malakor, Vespera + 1) : Random.Range(0, Malakor) };
             opponent.MaxHealth = Mathf.RoundToInt(EnemyHealth[opponent.Kind] * HpScale[difficulty]);
             opponent.Health = opponent.MaxHealth;
             var view = enemySlots[slot];
@@ -256,6 +273,7 @@ public sealed class BattlePrototype : MonoBehaviour
         {
             if (opponent.Health > 0 && opponent.BurnTurns > 0)
             {
+                totalDamageDealt += Mathf.Min(opponent.Health, opponent.BurnDamage);
                 opponent.Health = Mathf.Max(0, opponent.Health - opponent.BurnDamage);
                 opponent.BurnTurns--;
                 effects.Show(opponent.Image, "fireball-impact", .55f);
@@ -295,6 +313,13 @@ public sealed class BattlePrototype : MonoBehaviour
 
     private void BeginPhase(Phase next, string heading, string phrase, float seconds)
     {
+        if (phase == Phase.Invoke && attempts > 0)
+        {
+            castAttempts += attempts;
+            castMistakes += mistakes;
+            castLetters += typed.Length;
+            castSeconds += Mathf.Max(.5f, Time.unscaledTime - typingStarted);
+        }
         SetLine(options, "");
         if (next != Phase.Invoke && next != Phase.Attack)
         {
@@ -306,6 +331,7 @@ public sealed class BattlePrototype : MonoBehaviour
             castTargets.Clear();
         }
         phase = next;
+        if (training) UpdateTrainingGuide(next);
         if (curse) curse.gameObject.SetActive(next == Phase.Invoke && !suppressCurse);
         GameMusic.SetCasting(next == Phase.ChooseSpell || next == Phase.Invoke);
         title.text = heading;
@@ -362,7 +388,8 @@ public sealed class BattlePrototype : MonoBehaviour
             {
                 exitDoor.Enter();
                 if (BossWave) Finish(true);
-                else StartWaveTransition();
+                else if (playerHealth == playerMaxHp) AdvanceAfterDoor();
+                else StartRecovery();
             }
             return;
         }
@@ -375,6 +402,11 @@ public sealed class BattlePrototype : MonoBehaviour
 
         switch (phase)
         {
+            case Phase.Recovery: EndRecovery(false); break;
+            case Phase.RecoveryResult:
+                recoveryPanel.SetActive(false);
+                AdvanceAfterDoor();
+                break;
             case Phase.Invoke:
                 UpdateSpellCooldowns();
                 StartDefense("The spell fizzled.");
@@ -386,6 +418,7 @@ public sealed class BattlePrototype : MonoBehaviour
                     int armor = piercesArmor || crackedArmor ? 0 : Armor[opponent.Kind];
                     int dealt = Mathf.Min(opponent.Health, Mathf.Max(1, pendingDamage - armor));
                     opponent.Health -= dealt;
+                    totalDamageDealt += dealt;
                     totalDamage += dealt;
                     if (opponent.Health == 0)
                     {
@@ -408,7 +441,7 @@ public sealed class BattlePrototype : MonoBehaviour
         }
     }
 
-    private bool IsTyping => phase == Phase.ChooseSpell || phase == Phase.Invoke || phase == Phase.Defend;
+    private bool IsTyping => phase == Phase.ChooseSpell || phase == Phase.Invoke || phase == Phase.Defend || phase == Phase.Recovery;
     private float Elapsed => Time.unscaledTime - started;
     private float TimeLeft => Mathf.Max(0f, duration - Elapsed - (phase == Phase.Invoke ? mistakes * TypoPenaltySeconds : 0f));
     private float Accuracy => attempts == 0 ? 1f : 1f - (float)mistakes / attempts;
@@ -420,6 +453,14 @@ public sealed class BattlePrototype : MonoBehaviour
         if (phase != Phase.Invoke && !(char.IsLetter(input) || input == ' ')) return;
         switch (phase)
         {
+            case Phase.Recovery:
+                if (typed.Length >= target.Length) return;
+                if (typingStarted < 0f) typingStarted = Time.unscaledTime;
+                attempts++;
+                if (char.ToLowerInvariant(input) != target[typed.Length]) mistakes++;
+                AppendTypedCharacter(input);
+                if (typed.Length == target.Length) EndRecovery(true);
+                break;
             case Phase.ChooseSpell: TypeSpellName(input); break;
             case Phase.Defend: TypeDefense(input); break;
             case Phase.Invoke: TypeIncantation(input); break;
@@ -509,6 +550,7 @@ public sealed class BattlePrototype : MonoBehaviour
         }
 
         var spell = spellbook[skill];
+        if (accuracy >= .9f && wpm >= PerfectWpm[Tier]) perfectCasts++;
         float accuracyScore = Mathf.InverseLerp(.5f, 1, accuracy);
         float speedScore = Mathf.InverseLerp(minimumWpm, MaxWpm[Tier], wpm);
         float quality = Mathf.Lerp(accuracyScore, speedScore, spell.SpeedWeight);
@@ -659,7 +701,12 @@ public sealed class BattlePrototype : MonoBehaviour
         if (defense == "GUARD" && shield == 0) pendingDamage = Mathf.RoundToInt(.2f * attack);
         crackedArmor = defense == "PARRY" && enemy == Malakor;
         suppressCurse = defense == "PARRY" && enemy == Vespera;
-        if (defense == "PARRY") selected.Health = Mathf.Max(0, selected.Health - Mathf.RoundToInt((enemy == Vespera ? .5f : .45f) * attack));
+        if (defense == "PARRY")
+        {
+            int reflected = Mathf.Min(selected.Health, Mathf.RoundToInt((enemy == Vespera ? .5f : .45f) * attack));
+            selected.Health -= reflected;
+            totalDamageDealt += reflected;
+        }
         bool blocked = defense == "GUARD" || defense == "PARRY" || (defense == "" && shield > 0);
         bool evaded = defense != "" && !blocked;
         effects.Show(heroImage, blocked ? "barrier-block" : evaded ? "air-burst" : "hit-spark");
@@ -682,8 +729,62 @@ public sealed class BattlePrototype : MonoBehaviour
         BeginPhase(Phase.Counter, Incoming.Name, "", .8f);
     }
 
+    private void AdvanceAfterDoor()
+    {
+        if (training) Finish(true);
+        else StartWaveTransition();
+    }
+
+    private void UpdateTrainingGuide(Phase next)
+    {
+        (string step, string hint) = next switch
+        {
+            Phase.SelectTarget => ("TARGET", "Click the Quake Brute to choose your target."),
+            Phase.ChooseSpell => ("SPELL", "Type Fire Bolt to use your basic attack. You can also try any ready spell below."),
+            Phase.Invoke => ("CAST", "Copy the highlighted phrase before time runs out. Use Backspace to fix a typo."),
+            Phase.Attack => ("HIT", "Watch the target's HP. Be ready to defend if it survives."),
+            Phase.Defend => ("DEFEND", $"Type {Incoming.Defense} before the attack lands." + (Incoming.CanParry ? " A fast PARRY also works." : "")),
+            Phase.Counter => ("RESULT", "Check the combat message. Select the enemy again to take your next turn."),
+            Phase.WaveCleared or Phase.WalkToExit => ("EXIT", "Walk to the door with WASD and press F. If wounded, type the recovery phrase."),
+            Phase.Recovery or Phase.RecoveryResult => ("RECOVER", "Follow the recovery prompt. Your training ends after this wave."),
+            _ => ("TRAINING", "")
+        };
+        trainingStep.text = step;
+        trainingHint.text = hint;
+    }
+
+    private void StartRecovery()
+    {
+        recoveryPanel.SetActive(true);
+        recoveryTimer.gameObject.SetActive(true);
+        BeginPhase(Phase.Recovery, "Inter-wave recovery", RecoveryPhrases[(wave - 1) % RecoveryPhrases.Length], 10f - difficulty);
+    }
+
+    private void EndRecovery(bool complete)
+    {
+        bool success = complete && Accuracy >= RecoveryAccuracy[difficulty] && Wpm >= RecoveryBase[Tier] + RecoveryBonus[difficulty];
+        bool perfect = success && Accuracy >= .9f && Wpm >= RecoveryPerfect[Tier] + RecoveryBonus[difficulty];
+        int gain = success ? Mathf.Min(playerMaxHp - playerHealth, Mathf.RoundToInt(playerMaxHp * (perfect ? .28f : .18f))) : 0;
+        playerHealth += gain;
+        if (perfect) slow = 0f;
+        recoveryTimer.gameObject.SetActive(false);
+        if (success) effects.Sound("heal", combatSfxVolume);
+        RefreshHealth();
+        BeginPhase(Phase.RecoveryResult, "", "", 1.4f);
+        recoveryText.text = success ? $"{(perfect ? "Perfect recovery" : "Recovered")}\n+{gain} HP   ·   {playerHealth}/{playerMaxHp} HP" : "Recovery failed\nContinuing to the next wave";
+    }
+
     private void Finish(bool won)
     {
+        if (training)
+        {
+            playerArt.Play(won ? "Idle" : "Death");
+            BeginPhase(Phase.Finished, won ? "Training complete" : "Training ended", "", 0);
+            trainingStep.text = won ? "COMPLETE" : "DEFEATED";
+            trainingHint.text = "Return to Main Menu to practice again or choose Play to start a run.";
+            SetLine(feedback, "");
+            return;
+        }
         if (won)
         {
             playerArt.Play("Idle");
@@ -698,7 +799,11 @@ public sealed class BattlePrototype : MonoBehaviour
         var enemies = opponents.ConvertAll(o => new BattleOutcome.Fighter(
             EnemyNames[o.Kind], o.HealthLabel.text, o.Health == 0, o.Art, o.Image.color,
             o.Kind == Malakor ? 1.45f : o.Kind == Vespera ? 1.4f : 1f));
-        BattleOutcome.Set(new BattleOutcome(won, difficultyLabel.text, waveLabel.text, player, enemies.ToArray()));
+        float avgWpm = castSeconds > 0 ? castLetters * 12f / castSeconds : 0;
+        float accuracy = castAttempts > 0 ? 1f - (float)castMistakes / castAttempts : 0;
+        string boss = BossWave ? EnemyNames[opponents[0].Kind] : "Not reached";
+        string summary = $"{hero}   ·   {System.TimeSpan.FromSeconds(Time.unscaledTime - runStart):mm\\:ss}   ·   {avgWpm:0} WPM   ·   {accuracy:P0} accuracy\n{perfectCasts} perfect casts   ·   {totalDamageDealt} damage   ·   Boss: {boss}";
+        BattleOutcome.Set(new BattleOutcome(won, difficultyLabel.text, waveLabel.text, player, enemies.ToArray(), summary));
         SceneManager.LoadScene(GameScenes.EndPreview);
     }
 
@@ -723,6 +828,11 @@ public sealed class BattlePrototype : MonoBehaviour
                 display.Append("<color=#f3a0a0>").Append(typed[i] == ' ' ? '·' : typed[i]).Append("</color>");
         }
         SetLine(prompt, phase == Phase.ChooseSpell || phase == Phase.Defend ? typed + "▏" : display.ToString());
+        if (phase == Phase.Recovery)
+        {
+            recoveryTimer.fillAmount = Mathf.Clamp01(TimeLeft / duration);
+            recoveryText.text = $"Recovery   ·   {TimeLeft:0.0}s\n\n{display}\n\n{RecoveryBase[Tier] + RecoveryBonus[difficulty]} WPM and {RecoveryAccuracy[difficulty]:P0} accuracy for 18% HP\n{RecoveryPerfect[Tier] + RecoveryBonus[difficulty]} WPM and 90% accuracy for 28% HP";
+        }
         SetLine(typingStats, phase == Phase.Invoke ? $"{Wpm:0} WPM  ·  {Accuracy:P0} accuracy" : "");
         if (IsTyping && duration > 0)
         {

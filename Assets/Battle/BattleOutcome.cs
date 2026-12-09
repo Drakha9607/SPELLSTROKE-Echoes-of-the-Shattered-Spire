@@ -26,14 +26,15 @@ internal sealed class BattleOutcome
     }
 
     public readonly bool Won;
-    public readonly string Difficulty, Wave;
+    public readonly string Difficulty, Wave, Summary;
     public readonly Fighter Player;
     public readonly Fighter[] Enemies;
     private static BattleOutcome pending;
 
-    public BattleOutcome(bool won, string difficulty, string wave, Fighter player, Fighter[] enemies)
+    public BattleOutcome(bool won, string difficulty, string wave, Fighter player, Fighter[] enemies, string summary)
     {
         Won = won;
+        Summary = summary;
         Difficulty = difficulty;
         Wave = wave;
         Player = player;

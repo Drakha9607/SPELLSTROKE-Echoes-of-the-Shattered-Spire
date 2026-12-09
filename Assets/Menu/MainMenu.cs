@@ -9,6 +9,7 @@ public sealed class MainMenu : MonoBehaviour
     [SerializeField] private GameObject home, settings;
     [SerializeField] private Button play, settingsKey, exit, back, decrease, increase;
     [SerializeField] private Text volumeLabel;
+    [SerializeField] private Button tutorialKey;
     [SerializeField] private Text[] echoes;
     private const string VolumeKey = "settings.masterVolume";
 
@@ -17,6 +18,7 @@ public sealed class MainMenu : MonoBehaviour
         GameSfx.BindMenuClick(play, () => SceneManager.LoadScene(GameScenes.Preparation));
         GameSfx.BindMenuClick(settingsKey, () => Show(settings, back));
         GameSfx.BindMenuClick(exit, ExitGame);
+        GameSfx.BindMenuClick(tutorialKey, () => { RunSetup.BeginTutorial(); SceneManager.LoadScene(GameScenes.Battle); });
         GameSfx.BindMenuClick(back, () => Show(home, settingsKey));
         GameSfx.BindMenuClick(decrease, () => SetVolume(Mathf.RoundToInt(AudioListener.volume * 100) - 10, true));
         GameSfx.BindMenuClick(increase, () => SetVolume(Mathf.RoundToInt(AudioListener.volume * 100) + 10, true));

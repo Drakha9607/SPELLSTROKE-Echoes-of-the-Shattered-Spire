@@ -5,6 +5,15 @@ public enum RunDifficulty { Normal, Hard, Nightmare }
 public sealed class RunSetup
 {
     public static RunSetup Current { get; private set; }
+    private static bool tutorialRequested;
+    internal bool IsTutorial { get; private set; }
+    internal static void BeginTutorial() => tutorialRequested = true;
+    internal static RunSetup TakeForBattle()
+    {
+        if (!tutorialRequested) return Current;
+        tutorialRequested = false;
+        return new RunSetup(PlayerClass.Pyromancer, WpmCategory.Rookie, RunDifficulty.Normal) { IsTutorial = true };
+    }
     public PlayerClass Class { get; }
     public WpmCategory Wpm { get; }
     public RunDifficulty Difficulty { get; }
@@ -23,8 +32,9 @@ public sealed class RunSetup
     internal static void Begin(PlayerClass hero, WpmCategory wpm, RunDifficulty difficulty)
     {
         Current = new RunSetup(hero, wpm, difficulty);
+        tutorialRequested = false;
     }
 
     [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void Reset() => Current = null;
+    private static void Reset() { Current = null; tutorialRequested = false; }
 }

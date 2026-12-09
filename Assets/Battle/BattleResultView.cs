@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -6,14 +5,11 @@ using UnityEngine.UI;
 
 public sealed class BattleResultView : MonoBehaviour
 {
-    [SerializeField] private CanvasGroup dimmer;
-    [SerializeField, Min(0)] private float holdSeconds = .5f;
-    [SerializeField, Min(0)] private float fadeSeconds = 1.5f;
-    [SerializeField, Range(0, 1)] private float finalOpacity = .35f;
     [SerializeField] private GameObject victoryTitle, defeatTitle, playAgainLabel, retryLabel;
     [SerializeField] private Button firstButton, mainMenu;
     [SerializeField] private Text[] echoes;
     [SerializeField] private Text difficulty, wave;
+    [SerializeField] private Text summary;
     [SerializeField] private FighterView player;
     [SerializeField] private FighterView[] enemies;
     private BattleOutcome outcome;
@@ -47,6 +43,7 @@ public sealed class BattleResultView : MonoBehaviour
         {
             difficulty.text = outcome.Difficulty;
             wave.text = outcome.Wave;
+            summary.text = outcome.Summary;
             player.Show(outcome.Player);
             for (int i = 0; i < enemies.Length; i++)
             {
@@ -61,8 +58,6 @@ public sealed class BattleResultView : MonoBehaviour
         defeatTitle.SetActive(!won);
         playAgainLabel.SetActive(won);
         retryLabel.SetActive(!won);
-        dimmer.alpha = 0;
-        StartCoroutine(FadeBackground());
         for (int i = 0; i < echoes.Length; i++)
             StartCoroutine(TypingBackdrop.Animate(echoes[i], i * .43f));
         EventSystem.current?.SetSelectedGameObject(firstButton.gameObject);
@@ -78,17 +73,5 @@ public sealed class BattleResultView : MonoBehaviour
             var fighter = outcome.Enemies[i];
             fighter.Pose.Draw(enemies[i].art, fighter.AnimationAge + elapsed);
         }
-    }
-
-    private IEnumerator FadeBackground()
-    {
-        float start = Time.unscaledTime + holdSeconds;
-        while (Time.unscaledTime < start) yield return null;
-        while (Time.unscaledTime - start < fadeSeconds)
-        {
-            dimmer.alpha = Mathf.SmoothStep(0, finalOpacity, (Time.unscaledTime - start) / fadeSeconds);
-            yield return null;
-        }
-        dimmer.alpha = finalOpacity;
     }
 }
